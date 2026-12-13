@@ -83,7 +83,7 @@ O backend foi organizado em camadas para separar as responsabilidades:
 - Teste de integração entre frontend, backend e banco de dados.
 - Verificação da persistência dos dados no Supabase.
 
-## Versionamento
+## Versionamento 
 
 As etapas iniciais de backend e frontend foram desenvolvidas no StackBlitz, em um ambiente sem acesso ao Git e ao GitHub.
 
