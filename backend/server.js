@@ -22,7 +22,15 @@ app.use("/tasks", tasksRoutes);
 app.use(notFound); //usado quando nehuma rota é encontrada
 app.use(errorHandler) //deve ser sempre o último middleware
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Servidor rodando na porta ${PORT}`);
+});
+
+server.on("close", () => {
+  console.log("Servidor foi encerrado!");
+});
+
+server.on("error", (error) => {
+  console.error("Erro no servidor:", error);
 });
  

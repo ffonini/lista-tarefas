@@ -1,89 +1,73 @@
-const {randomUUID} = require("crypto"); //id será um identicador único, não apenas um número
-const {getTasks: getTasksFromFile, saveTasks} = require("../models/tasksModel");
+const {
+  getTasks: getTasksFromDatabase,
+  getTaskById: getTaskByIdFromDatabase,
+  createTask: createTaskInDatabase,
+  deleteTask: deleteTaskFromDatabase,
+  updateTask: updateTaskInDatabase,
+} = require("../models/tasksModel");
 
-function getTasks(req, res) {
-  const tasks = getTasksFromFile();
+async function getTasks(req, res) {
   const { concluida, titulo } = req.query;
-  let resultado = tasks;
-  if (concluida !== undefined) {
-    resultado = resultado.filter(
-      (task) => String(task.concluida) === concluida
-    );
-  }
-  if (titulo) {
-    resultado = resultado.filter((task) =>
-      task.titulo
-        .toLowerCase()
-        .includes(titulo.toLowerCase())
-    );
-  }
-  res.json(resultado);
+
+  const resultado = await getTasksFromDatabase({ concluida, titulo });
+
+  return res.json(resultado);
 }
 
-function getTaskById(req, res) {
-  const tasks = getTasksFromFile();
+async function getTaskById(req, res) {
   const id = req.params.id;
 
-  console.log("ID recebido:", id);
-  console.log("Tarefas carregadas:", tasks);
+  const task = await getTaskByIdFromDatabase(id);
 
-  const task = tasks.find(
-    (task) => String(task.id) === String(id) //procura a task pelo id que passou a ser texto devido ao randomUUID
-  );
   if (!task) {
     return res.status(404).json({
       mensagem: "Tarefa não encontrada",
     });
   }
+
   return res.status(200).json(task);
 }
 
-function createTask(req, res) {
-  const tasks = getTasksFromFile();
-  const novaTask = {
-    id: randomUUID(),
-    titulo: req.body.titulo.trim(), //trim() ajusta para o texto padrão
-    concluida: false,
-  };
-  tasks.push(novaTask);
-  saveTasks(tasks);
-  res.status(201).json(novaTask);
+async function createTask(req, res) {
+  const novaTask = await createTaskInDatabase(
+    req.body.titulo.trim() //trim() ajusta para o texto padrão
+  );
+
+  return res.status(201).json(novaTask);
 }
 
-function deleteTask(req, res) {
-  const tasks = getTasksFromFile();
+async function deleteTask(req, res) {
   const id = req.params.id;
-  const indice = tasks.findIndex((task) => String(task.id) === id);
-  if (indice === -1) {
+
+  const removida = await deleteTaskFromDatabase(id);
+
+  if (!removida) {
     return res.status(404).json({
       mensagem: "Tarefa não encontrada"
     });
   }
-  tasks.splice(indice, 1);
-  saveTasks(tasks);
-  res.json({
+
+  return res.json({
     mensagem: "Tarefa removida com sucesso"
   });
 }
 
-function updateTask(req, res) {
-  const tasks = getTasksFromFile();
+async function updateTask(req, res) {
   const id = req.params.id;
-  const task = tasks.find((task) => String(task.id) === id);
+  const {titulo, concluida} = req.body;
+
+  const task = await updateTaskInDatabase(id, {
+    titulo: titulo !== undefined ? titulo.trim() : undefined,
+    concluida,
+  });
+
   if (!task) {
     return res.status(404).json({
       mensagem: "Tarefa não encontrada",
     });
   }
-  const {titulo, concluida} = req.body;
-  if (titulo!== undefined) { 
-    task.titulo = titulo.trim();
-  }
-  if (concluida !== undefined) { //!== com isso, tanto o true ou o false são aceitos
-    task.concluida = concluida;
-  }
-  saveTasks(tasks);
-  res.json(task);
+
+  return res.json(task);
 }
 
 module.exports = {
